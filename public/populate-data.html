@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Populate Sample Data - SkyCast Admin</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .container {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+    h1 { margin-top: 0; }
+    button {
+      background: white;
+      color: #667eea;
+      border: none;
+      padding: 15px 30px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 10px;
+      cursor: pointer;
+      margin: 10px 5px;
+      transition: transform 0.2s;
+    }
+    button:hover { transform: scale(1.05); }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    #status {
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      min-height: 100px;
+    }
+    .success { color: #4ade80; }
+    .error { color: #f87171; }
+    .info { color: #60a5fa; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚀 Populate Sample Data</h1>
+    <p>This will add sample data to your Firestore database so you can see the admin panel working.</p>
+    
+    <div>
+      <button id="populateBtn" onclick="populateData()">
+        Populate Sample Data
+      </button>
+      <button onclick="clearStatus()">Clear Log</button>
+    </div>
+    
+    <div id="status"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getFirestore, collection, addDoc, setDoc, doc, Timestamp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+    import { getAuth } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD3jZKzuYrB5ww04aGrGwzXsvIWXiq6vcA",
+      authDomain: "stroage-344e4.firebaseapp.com",
+      projectId: "stroage-344e4",
+      storageBucket: "stroage-344e4.firebasestorage.app",
+      messagingSenderId: "461999244890",
+      appId: "1:461999244890:web:ddf61be5765ede043fba63"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    function log(message, type = 'info') {
+      const status = document.getElementById('status');
+      const time = new Date().toLocaleTimeString();
+      status.innerHTML += `<div class="${type}">[${time}] ${message}</div>`;
+      status.scrollTop = status.scrollHeight;
+    }
+
+    window.clearStatus = function() {
+      document.getElementById('status').innerHTML = '';
+    }
+
+    window.populateData = async function() {
+      const btn = document.getElementById('populateBtn');
+      btn.disabled = true;
+      clearStatus();
+      
+      try {
+        log('🚀 Starting data population...', 'info');
+        
+        // Get current user
+        const currentUser = auth.currentUser;
+        if (!currentUser) {
+          log('❌ You must be logged in first!', 'error');
+          log('Please log in to your app first, then come back here.', 'error');
+          btn.disabled = false;
+          return;
+        }
+        
+        log(`✅ Logged in as: ${currentUser.email}`, 'success');
+
+        // 1. Make current user an admin
+        log('📝 Setting your user as Super Admin...', 'info');
+        await setDoc(doc(db, 'users', currentUser.uid), {
+          uid: currentUser.uid,
+          email: currentUser.email,
+          displayName: currentUser.displayName || 'Admin User',
+          role: 'super_admin',
+          createdAt: Timestamp.now(),
+          lastLogin: Timestamp.now(),
+          isBlocked: false,
+          searchHistory: [],
+          savedLocations: []
+        }, { merge: true });
+        log('✅ You are now a Super Admin!', 'success');
+
+        // 2. Create sample users
+        log('📝 Creating sample users...', 'info');
+        const users = [
+          { email: 'john@example.com', name: 'John Doe', daysAgo: 0 },
+          { email: 'jane@example.com', name: 'Jane Smith', daysAgo: 1 },
+          { email: 'bob@example.com', name: 'Bob Wilson', daysAgo: 5 }
+        ];
+        
+        for (const user of users) {
+          const loginDate = new Date();
+          loginDate.setDate(loginDate.getDate() - user.daysAgo);
+          
+          await addDoc(collection(db, 'users'), {
+            email: user.email,
+            displayName: user.name,
+            createdAt: Timestamp.now(),
+            lastLogin: Timestamp.fromDate(loginDate),
+            isBlocked: false,
+            searchHistory: [
+              { query: 'New York', country: 'USA', timestamp: Timestamp.now() },
+              { query: 'London', country: 'UK', timestamp: Timestamp.now() }
+            ],
+            savedLocations: [
+              { name: 'New York', country: 'USA', lat: 40.7128, lon: -74.0060, savedAt: Timestamp.now() }
+            ]
+          });
+        }
+        log(`✅ Created ${users.length} sample users`, 'success');
+
+        // 3. Create API logs
+        log('📝 Creating API logs...', 'info');
+        for (let i = 0; i < 30; i++) {
+          const daysAgo = Math.floor(Math.random() * 30);
+          const date = new Date();
+          date.setDate(date.getDate() - daysAgo);
+          
+          const statusCode = Math.random() > 0.9 ? 500 : (Math.random() > 0.8 ? 404 : 200);
+          
+          await addDoc(collection(db, 'apiLogs'), {
+            endpoint: '/api/weather',
+            method: 'GET',
+            statusCode,
+            responseTime: Math.floor(Math.random() * 500) + 100,
+            timestamp: Timestamp.fromDate(date),
+            error: statusCode >= 400 ? 'Sample error' : null
+          });
+        }
+        log('✅ Created 30 API logs', 'success');
+
+        // 4. Create alerts
+        log('📝 Creating alerts...', 'info');
+        await addDoc(collection(db, 'alerts'), {
+          title: 'Welcome to Admin Panel',
+          message: 'Your admin panel is now set up with sample data!',
+          severity: 'info',
+          isActive: true,
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
+          createdBy: currentUser.uid,
+          targetUsers: 'all'
+        });
+        log('✅ Created alerts', 'success');
+
+        // 5. Create feedback
+        log('📝 Creating feedback...', 'info');
+        await addDoc(collection(db, 'feedback'), {
+          userEmail: 'user@example.com',
+          subject: 'Great app!',
+          message: 'Love the weather forecasts!',
+          type: 'feedback',
+          severity: 'low',
+          status: 'pending',
+          createdAt: Timestamp.now()
+        });
+        log('✅ Created feedback', 'success');
+
+        // 6. Create system settings
+        log('📝 Creating system settings...', 'info');
+        await setDoc(doc(db, 'systemSettings', 'config'), {
+          maintenanceMode: false,
+          rateLimit: { requestsPerMinute: 60, requestsPerHour: 1000 },
+          userLimit: 10000,
+          updatedAt: Timestamp.now(),
+          updatedBy: currentUser.uid
+        });
+        log('✅ Created system settings', 'success');
+
+        // 7. Create admin log
+        log('📝 Creating admin logs...', 'info');
+        await addDoc(collection(db, 'adminLogs'), {
+          adminUid: currentUser.uid,
+          adminEmail: currentUser.email,
+          action: 'data_populated',
+          targetResource: 'firestore',
+          details: { message: 'Sample data created' },
+          timestamp: Timestamp.now(),
+          ipAddress: 'N/A'
+        });
+        log('✅ Created admin logs', 'success');
+
+        log('', 'info');
+        log('🎉 SUCCESS! Sample data has been created!', 'success');
+        log('', 'info');
+        log('📋 Next steps:', 'info');
+        log('1. Log out of your app', 'info');
+        log('2. Log back in', 'info');
+        log('3. Click the Shield icon to access admin panel', 'info');
+        log('4. You should now see data everywhere!', 'info');
+        
+      } catch (error) {
+        log(`❌ Error: ${error.message}`, 'error');
+        console.error(error);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

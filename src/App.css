@@ -1,0 +1,33 @@
+.total{
+      background: "radial-gradient(125% 125% at 50% 100%, #000000 40%, #010133 100%)",
+}
+
+@keyframes sun-rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg);} }
+.animate-sun-spin { animation: sun-rotate 8s linear infinite; }
+
+@keyframes cloud-drift { 0% { transform: translateX(0px);} 50% { transform: translateX(6px);} 100% { transform: translateX(0px);} }
+.animate-cloud-drift { animation: cloud-drift 4s ease-in-out infinite; }
+
+@keyframes raindrop { 0% { transform: translateY(0);} 100% { transform: translateY(16px);} }
+.animate-raindrop { animation: raindrop 0.9s linear infinite; }
+
+@keyframes snow { 0% { transform: translateY(0);} 100% { transform: translateY(14px);} }
+.animate-snow { animation: snow 1.5s ease-in-out infinite; }
+
+@keyframes flash { 0%, 100% { opacity: 0.3;} 50% { opacity: 1;} }
+.animate-flash { animation: flash 1.2s ease-in-out infinite; }
+
+@keyframes pop { 0% { transform: scale(0.95); opacity: 0.8;} 100% { transform: scale(1); opacity: 1;} }
+.animate-pop { animation: pop 400ms ease-out; }
+
+.rain-overlay {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 20% 10%, rgba(96,165,250,0.3) 2px, transparent 2px),
+                    radial-gradient(circle at 60% 30%, rgba(96,165,250,0.25) 2px, transparent 2px),
+                    radial-gradient(circle at 80% 70%, rgba(96,165,250,0.2) 2px, transparent 2px);
+  background-size: 120px 120px;
+  animation: rain-fall 1.2s linear infinite;
+}
+
+@keyframes rain-fall { from { background-position: 0 -20px, 0 -10px, 0 -15px; } to { background-position: 0 20px, 0 10px, 0 15px; } }
